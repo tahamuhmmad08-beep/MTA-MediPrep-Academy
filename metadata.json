@@ -1,0 +1,6 @@
+{
+  "name": "MTA MediPrep Academy",
+  "description": "Official MDCAT 2027 preparation portal by Muhammad Taha Ansari. PM&DC syllabus notes, chapter-wise tests (20+ MCQs each), 10 full-length 180-MCQ mock tests, daily quizzes, and daily student results.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

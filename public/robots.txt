@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mta-mediprep-academy.ai.studio/sitemap.xml

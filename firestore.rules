@@ -1,0 +1,303 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'tahamuhmmad08@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'city', 'targetCollege', 'whatsappNumber', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'city', 'targetCollege', 'whatsappNumber', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.city is string && data.city.size() <= 80
+        && data.targetCollege is string && data.targetCollege.size() <= 120
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestResult(data) {
+      return data.keys().hasAll(['userId', 'studentName', 'city', 'testType', 'testId', 'testTitle', 'subject', 'score', 'total', 'percentage', 'timeTakenSec', 'dateKey', 'passed', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'studentName', 'city', 'testType', 'testId', 'testTitle', 'subject', 'score', 'total', 'percentage', 'timeTakenSec', 'dateKey', 'passed', 'createdAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.city is string && data.city.size() <= 80
+        && data.testType in ['daily_quiz', 'chapter_test', 'full_mock']
+        && data.testId is string && isValidId(data.testId)
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 160
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60
+        && data.score is int && data.score >= 0 && data.score <= 200
+        && data.total is int && data.total >= 1 && data.total <= 200 && data.score <= data.total
+        && (data.percentage is int || data.percentage is float) && data.percentage >= 0 && data.percentage <= 100
+        && data.timeTakenSec is int && data.timeTakenSec >= 0 && data.timeTakenSec <= 20000
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.passed is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAccessCode(data, codeId) {
+      return data.keys().hasAll(['code', 'testId', 'testTitle', 'testType', 'pricePkr', 'isUsed', 'usedByUid', 'usedByName', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['code', 'testId', 'testTitle', 'testType', 'pricePkr', 'isUsed', 'usedByUid', 'usedByName', 'createdBy', 'createdAt', 'usedAt'])
+        && data.code is string && data.code == codeId && data.code.size() >= 6 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9]+$')
+        && data.testId is string && isValidId(data.testId)
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 160
+        && data.testType in ['chapter_test', 'full_mock']
+        && data.pricePkr is int && data.pricePkr >= 0 && data.pricePkr <= 10000
+        && data.isUsed is bool
+        && data.usedByUid is string && data.usedByUid.size() <= 128
+        && data.usedByName is string && data.usedByName.size() <= 100
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && (!('usedAt' in data) || data.usedAt is timestamp);
+    }
+
+    function isValidEntitlement(data) {
+      return data.keys().hasAll(['userId', 'testId', 'testTitle', 'testType', 'pricePkr', 'unlockMethod', 'codeUsed', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'testId', 'testTitle', 'testType', 'pricePkr', 'unlockMethod', 'codeUsed', 'grantedBy', 'createdAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.testId is string && isValidId(data.testId)
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 160
+        && data.testType in ['chapter_test', 'full_mock']
+        && data.pricePkr is int && data.pricePkr >= 0 && data.pricePkr <= 10000
+        && data.unlockMethod in ['owner_direct', 'access_code']
+        && data.codeUsed is string && data.codeUsed.size() <= 32
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUnlockRequest(data) {
+      return data.keys().hasAll(['userId', 'studentName', 'studentEmail', 'whatsappNumber', 'testId', 'testTitle', 'testType', 'pricePkr', 'paymentRef', 'status', 'ownerNote', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'studentName', 'studentEmail', 'whatsappNumber', 'testId', 'testTitle', 'testType', 'pricePkr', 'paymentRef', 'status', 'ownerNote', 'createdAt', 'updatedAt'])
+        && data.userId is string && isValidId(data.userId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.studentEmail is string && data.studentEmail.size() >= 3 && data.studentEmail.size() <= 200
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 30
+        && data.testId is string && isValidId(data.testId)
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 160
+        && data.testType in ['chapter_test', 'full_mock']
+        && data.pricePkr is int && data.pricePkr >= 0 && data.pricePkr <= 10000
+        && data.paymentRef is string && data.paymentRef.size() >= 3 && data.paymentRef.size() <= 120
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.ownerNote is string && data.ownerNote.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'message', 'category', 'authorName', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['title', 'message', 'category', 'authorName', 'createdBy', 'createdAt'])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1000
+        && data.category in ['Notice', 'Exam Schedule', 'Daily Quiz', 'Offer']
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['academyName', 'ownerName', 'heroTagline', 'heroHeadline', 'heroDescription', 'emblemSubtitle', 'whatsappUrl', 'bannerText', 'paymentInstructions', 'founderQuote', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['academyName', 'ownerName', 'heroTagline', 'heroHeadline', 'heroDescription', 'emblemSubtitle', 'whatsappUrl', 'bannerText', 'paymentInstructions', 'founderQuote', 'updatedBy', 'updatedAt'])
+        && data.academyName is string && data.academyName.size() >= 2 && data.academyName.size() <= 100
+        && data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100
+        && data.heroTagline is string && data.heroTagline.size() <= 180
+        && data.heroHeadline is string && data.heroHeadline.size() >= 3 && data.heroHeadline.size() <= 180
+        && data.heroDescription is string && data.heroDescription.size() <= 600
+        && data.emblemSubtitle is string && data.emblemSubtitle.size() <= 300
+        && data.whatsappUrl is string && data.whatsappUrl.size() <= 300 && (data.whatsappUrl == '' || data.whatsappUrl.matches('^https://.*'))
+        && data.bannerText is string && data.bannerText.size() <= 240
+        && data.paymentInstructions is string && data.paymentInstructions.size() <= 600
+        && data.founderQuote is string && data.founderQuote.size() <= 600
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection test probe
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+
+    // Admins lookup collection (read-only for owner verification)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Private User Profiles (PII strictly isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().uid == existing().uid
+            && incoming().email == existing().email
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'city', 'targetCollege', 'whatsappNumber', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Public Daily Quiz & Mock Test Results (no PII stored here)
+    match /results/{resultId} {
+      allow get: if isValidId(resultId);
+      allow list: if true;
+      allow create: if isValidId(resultId)
+        && isVerifiedUser()
+        && isValidTestResult(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(resultId)
+        && isAdmin()
+        && isValidTestResult(incoming());
+      allow delete: if isValidId(resultId) && isAdmin();
+    }
+
+    // Single-use Access Codes for paid tests
+    match /accessCodes/{codeId} {
+      allow get: if isValidId(codeId) && isVerifiedUser();
+      allow list: if isAdmin();
+      allow create: if isValidId(codeId)
+        && isAdmin()
+        && isValidAccessCode(incoming(), codeId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().isUsed == false
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(codeId)
+        && isVerifiedUser()
+        && isValidAccessCode(incoming(), codeId)
+        && (
+          isAdmin() ||
+          (
+            existing().isUsed == false
+            && incoming().isUsed == true
+            && incoming().usedByUid == request.auth.uid
+            && incoming().usedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isUsed', 'usedByUid', 'usedByName', 'usedAt'])
+            && existsAfter(/databases/$(database)/documents/entitlements/$(request.auth.uid + '__' + existing().testId))
+          )
+        );
+      allow delete: if isValidId(codeId) && isAdmin();
+    }
+
+    // Paid Test Entitlements (keyed by {userId}__{testId})
+    match /entitlements/{entitlementId} {
+      allow get: if isValidId(entitlementId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(entitlementId)
+        && isVerifiedUser()
+        && isValidEntitlement(incoming())
+        && entitlementId == incoming().userId + '__' + incoming().testId
+        && incoming().createdAt == request.time
+        && (
+          (isAdmin() && incoming().unlockMethod == 'owner_direct' && incoming().grantedBy == request.auth.uid) ||
+          (
+            incoming().userId == request.auth.uid
+            && incoming().unlockMethod == 'access_code'
+            && incoming().codeUsed.size() >= 6
+            && incoming().grantedBy == incoming().codeUsed
+            && get(/databases/$(database)/documents/accessCodes/$(incoming().codeUsed)).data.isUsed == false
+            && get(/databases/$(database)/documents/accessCodes/$(incoming().codeUsed)).data.testId == incoming().testId
+            && getAfter(/databases/$(database)/documents/accessCodes/$(incoming().codeUsed)).data.isUsed == true
+            && getAfter(/databases/$(database)/documents/accessCodes/$(incoming().codeUsed)).data.usedByUid == request.auth.uid
+          )
+        );
+      allow update: if isValidId(entitlementId) && isAdmin() && isValidEntitlement(incoming());
+      allow delete: if isValidId(entitlementId) && isAdmin();
+    }
+
+    // Payment Unlock Requests (PII restricted to owner and requesting student)
+    match /unlockRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidUnlockRequest(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().studentEmail == request.auth.token.email
+        && incoming().status == 'pending'
+        && incoming().ownerNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isAdmin()
+        && isValidUnlockRequest(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ownerNote', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Public Academy Announcements & Notices
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming())
+        && incoming().createdBy == existing().createdBy;
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // Live Editable Website Settings (public read for display, admin-only write)
+    match /siteSettings/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create, update: if isValidId(docId)
+        && docId == 'main'
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student or owner profile containing PII, strictly accessible to the owner and verified admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 80 },
+        "targetCollege": { "type": "string", "maxLength": 120 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "city", "targetCollege", "whatsappNumber", "createdAt", "updatedAt"]
+    },
+    "TestResult": {
+      "title": "TestResult",
+      "description": "Publicly visible daily quiz, chapter test, and mock exam result without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 80 },
+        "testType": { "type": "string", "enum": ["daily_quiz", "chapter_test", "full_mock"] },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "score": { "type": "integer" },
+        "total": { "type": "integer" },
+        "percentage": { "type": "number" },
+        "timeTakenSec": { "type": "integer" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "passed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "city", "testType", "testId", "testTitle", "subject", "score", "total", "percentage", "timeTakenSec", "dateKey", "passed", "createdAt"]
+    },
+    "AccessCode": {
+      "title": "AccessCode",
+      "description": "Single-use unlock code created by owner Muhammad Taha Ansari for paid tests.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[A-Z0-9]+$" },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "testType": { "type": "string", "enum": ["chapter_test", "full_mock"] },
+        "pricePkr": { "type": "integer" },
+        "isUsed": { "type": "boolean" },
+        "usedByUid": { "type": "string", "maxLength": 128 },
+        "usedByName": { "type": "string", "maxLength": 100 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "usedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "testId", "testTitle", "testType", "pricePkr", "isUsed", "usedByUid", "usedByName", "createdBy", "createdAt"]
+    },
+    "Entitlement": {
+      "title": "Entitlement",
+      "description": "Verified unlock granting a student access to a paid chapter test or full-length mock test.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "testType": { "type": "string", "enum": ["chapter_test", "full_mock"] },
+        "pricePkr": { "type": "integer" },
+        "unlockMethod": { "type": "string", "enum": ["owner_direct", "access_code"] },
+        "codeUsed": { "type": "string", "maxLength": 32 },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "testId", "testTitle", "testType", "pricePkr", "unlockMethod", "codeUsed", "grantedBy", "createdAt"]
+    },
+    "UnlockRequest": {
+      "title": "UnlockRequest",
+      "description": "Student payment verification request sent after paying via WhatsApp channel instructions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "studentEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "whatsappNumber": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "testId": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "testType": { "type": "string", "enum": ["chapter_test", "full_mock"] },
+        "pricePkr": { "type": "integer" },
+        "paymentRef": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "ownerNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "studentEmail", "whatsappNumber", "testId", "testTitle", "testType", "pricePkr", "paymentRef", "status", "ownerNote", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official academy notice or MDCAT 2027 announcement posted by Muhammad Taha Ansari.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["Notice", "Exam Schedule", "Daily Quiz", "Offer"] },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "category", "authorName", "createdBy", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Live editable website content and branding settings controlled exclusively by the academy owner.",
+      "type": "object",
+      "properties": {
+        "academyName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "heroTagline": { "type": "string", "maxLength": 180 },
+        "heroHeadline": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "heroDescription": { "type": "string", "maxLength": 600 },
+        "emblemSubtitle": { "type": "string", "maxLength": 300 },
+        "whatsappUrl": { "type": "string", "maxLength": 300 },
+        "bannerText": { "type": "string", "maxLength": 240 },
+        "paymentInstructions": { "type": "string", "maxLength": 600 },
+        "founderQuote": { "type": "string", "maxLength": 600 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["academyName", "ownerName", "heroTagline", "heroHeadline", "heroDescription", "emblemSubtitle", "whatsappUrl", "bannerText", "paymentInstructions", "founderQuote", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents (PII isolated)."
+    },
+    "/results/{resultId}": {
+      "schema": { "$ref": "#/entities/TestResult" },
+      "description": "Daily quiz, chapter test, and mock exam results for the public Daily Result Board."
+    },
+    "/accessCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/AccessCode" },
+      "description": "Single-use paid test access codes generated by the owner."
+    },
+    "/entitlements/{entitlementId}": {
+      "schema": { "$ref": "#/entities/Entitlement" },
+      "description": "Verified test unlocks keyed by {userId}__{testId}."
+    },
+    "/unlockRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/UnlockRequest" },
+      "description": "Payment verification requests from students to the owner."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Official academy announcements and notices."
+    },
+    "/siteSettings/{docId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Live editable academy site settings managed by owner Muhammad Taha Ansari."
+    }
+  }
+}
